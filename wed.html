@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wedding Invitation - Muhammad Sinan</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #800020; /* Burgundy Red like the video */
+            --bg: #F9F7F2;      /* Cream Paper */
+            --text: #2c2c2c;
+            --accent: #d4af37;  /* Gold borders */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg);
+            font-family: 'Montserrat', sans-serif;
+            color: var(--text);
+            overflow: hidden; /* Locked until scratched */
+        }
+
+        /* --- LOADING & AUDIO --- */
+        #music-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255,255,255,0.8);
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none; /* Shows after reveal */
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        /* --- THE SCRATCH COVER (Overlay) --- */
+        #scratch-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Prevent scrolling on mobile while scratching */
+            touch-action: none; 
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hint-text {
+            position: absolute;
+            color: white;
+            text-align: center;
+            pointer-events: none;
+            animation: pulse 2s infinite;
+            z-index: 51;
+        }
+
+        .hint-text h2 {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 3rem;
+            margin-bottom: 5px;
+        }
+
+        /* --- MAIN CONTENT (Hidden under scratch) --- */
+        .main-content {
+            opacity: 0; /* Hidden initially */
+            transition: opacity 1s ease;
+            width: 100%;
+            max-width: 500px; /* Mobile width constraint */
+            margin: 0 auto;
+            background: #fff;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            min-height: 100vh;
+        }
+
+        /* 1. HERO SECTION */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px 20px;
+            position: relative;
+            background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png');
+        }
+
+        .names-box {
+            border: 1px solid var(--primary);
+            padding: 40px 20px;
+            border-radius: 200px 200px 0 0; /* Arch shape */
+            border-bottom: none;
+            position: relative;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        
+        /* Wavy border effect */
+        .names-box::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            background: url("data:image/svg+xml,%3Csvg width='20' height='10' viewBox='0 0 20 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 10 Q 5 0 10 10 T 20 10' fill='none' stroke='%23800020' stroke-width='1'/%3E%3C/svg%3E") repeat-x;
+        }
+
+        h1 {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 3rem;
+            color: var(--primary);
+            line-height: 1.2;
+            margin: 20px 0;
+        }
+
+        .ampersand {
+            font-family: 'Bodoni Moda', serif;
+            font-style: italic;
+            font-size: 2rem;
+            color: #ccc;
+        }
+
+        .date-display {
+            margin-top: 30px;
+        }
+
+        .big-day {
+            font-size: 4rem;
+            font-family: 'Bodoni Moda', serif;
+            color: var(--primary);
+        }
+
+        /* 2. DETAILS SECTIONS (Scroll) */
+        .section {
+            padding: 60px 30px;
+            text-align: center;
+        }
+
+        .section-title {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 30px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 50px;
+            height: 2px;
+            background: var(--accent);
+            margin: 10px auto 0;
+        }
+
+        /* TIMELINE */
+        .timeline {
+            position: relative;
+            padding-left: 20px;
+            text-align: left;
+            border-left: 2px solid #eee;
+            margin-left: 20px;
+        }
+
+        .event {
+            margin-bottom: 40px;
+            position: relative;
+            opacity: 0; /* For scroll animation */
+            transform: translateY(20px);
+            transition: all 0.6s ease;
+        }
+
+        .event::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 5px;
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            border-radius: 50%;
+        }
+
+        .event-date {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .event-title {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 1.4rem;
+            margin-bottom: 5px;
+        }
+
+        /* DRESS CODE */
+        .palette {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .color-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid #ddd;
+        }
+
+        /* FOOTER */
+        .footer {
+            background-color: var(--primary);
+            color: white;
+            padding: 50px 20px;
+            text-align: center;
+        }
+        
+        .footer p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+
+        /* Utility for Animation */
+        .visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.8; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.95); }
+            100% { opacity: 0.8; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="song.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <div id="scratch-container">
+        <div class="hint-text" id="hint">
+            <h2>Reveal</h2>
+            <p>SCRATCH TO DISCOVER</p>
+        </div>
+        <canvas id="scratchCanvas"></canvas>
+    </div>
+
+    <div class="main-content" id="main">
+        
+        <section class="hero">
+            <p style="text-transform: uppercase; letter-spacing: 2px; font-size: 0.8rem; margin-bottom: 20px;">The Wedding Celebration of</p>
+            
+            <div class="names-box">
+                <h1>Muhammad<br>Sinan</h1>
+                <div class="ampersand">&</div>
+                <h1 style="min-height: 80px;"></h1> 
+            </div>
+
+            <div class="date-display">
+                <div class="big-day">19</div>
+                <p style="text-transform: uppercase; letter-spacing: 3px;">December 2026</p>
+                <p style="margin-top: 10px; font-style: italic;">Save the Date</p>
+            </div>
+            
+            <div style="margin-top: 40px; opacity: 0.6; animation: bounce 2s infinite;">
+                ↓ Scroll for details
+            </div>
+        </section>
+
+        <section class="section" style="background-color: #f4f1ea;">
+            <p style="font-family: 'Bodoni Moda', serif; font-size: 1.5rem; line-height: 1.6; font-style: italic;">
+                "I said I would never fall in love again until I found her..."
+            </p>
+            <p style="margin-top: 10px; font-size: 0.8rem;">- STEPHEN SANCHEZ</p>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">Our Story</h2>
+            <div class="timeline">
+                <div class="event scroll-anim">
+                    <div class="event-date">Sept 10, 2022</div>
+                    <div class="event-title">We Met</div>
+                    <p>It all started with a simple hello.</p>
+                </div>
+                <div class="event scroll-anim">
+                    <div class="event-date">Aug 14, 2024</div>
+                    <div class="event-title">The Proposal</div>
+                    <p>She said yes!</p>
+                </div>
+                <div class="event scroll-anim">
+                    <div class="event-date">Dec 19, 2026</div>
+                    <div class="event-title">The Big Day</div>
+                    <p>We invite you to join us.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" style="background: #fff;">
+            <h2 class="section-title">The Venue</h2>
+            <div style="width: 100%; height: 200px; background-color: #eee; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; color: #aaa;">
+                [ Venue Image ]
+            </div>
+            <h3 style="font-family: 'Bodoni Moda'; font-size: 1.5rem;">Grand Hyatt Doha</h3>
+            <p>West Bay Lagoon, Doha, Qatar</p>
+            <a href="#" style="display: inline-block; margin-top: 15px; color: var(--primary); text-decoration: none; border-bottom: 1px solid var(--primary);">View Map</a>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">Dress Code</h2>
+            <p>Black Tie Optional</p>
+            <div class="palette">
+                <div class="color-circle" style="background: #000;"></div>
+                <div class="color-circle" style="background: #800020;"></div>
+                <div class="color-circle" style="background: #d4af37;"></div>
+                <div class="color-circle" style="background: #f4f1ea;"></div>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <h2>Muhammad & [Bride]</h2>
+            <p>We can't wait to celebrate with you.</p>
+            <br>
+            <p style="font-size: 0.7rem;">R.S.V.P by November 1st</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const canvas = document.getElementById('scratchCanvas');
+        const ctx = canvas.getContext('2d');
+        const scratchContainer = document.getElementById('scratch-container');
+        const mainContent = document.getElementById('main');
+        const hint = document.getElementById('hint');
+        const music = document.getElementById('bg-music');
+        
+        let isDrawing = false;
+        let revealed = false;
+
+        // --- CANVAS SETUP ---
+        function initCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // 1. Fill Red
+            ctx.fillStyle = '#800020'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Add Texture (Pinstripes)
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.lineWidth = 2;
+            for(let i=0; i<canvas.width; i+=20) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+
+            // Eraser mode
+            ctx.globalCompositeOperation = 'destination-out';
+        }
+
+        // --- SCRATCH LOGIC ---
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (e.touches ? e.touches[0].clientX : e.clientX) - rect.left,
+                y: (e.touches ? e.touches[0].clientY : e.clientY) - rect.top
+            };
+        }
+
+        function scratch(e) {
+            if (!isDrawing || revealed) return;
+            const pos = getPos(e);
+            
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 40, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hide hint immediately
+            hint.style.opacity = 0;
+
+            checkReveal();
+        }
+
+        function checkReveal() {
+            // Check center pixel opacity to trigger reveal early for better UX
+            // (Simpler than checking all pixels)
+            const w = canvas.width;
+            const h = canvas.height;
+            const data = ctx.getImageData(w/2, h/2, 1, 1).data;
+            
+            // We use a counter or probability to unlock. 
+            // For simplicity, let's just use a timer or rough percentage estimation
+            // Or simpler: Just trigger reveal after user scratches for 2 seconds
+        }
+
+        // --- REVEAL FUNCTION ---
+        function revealAll() {
+            if(revealed) return;
+            revealed = true;
+
+            // 1. Play Music
+            music.volume = 0.5;
+            music.play().catch(e => console.log("Audio requires interaction first"));
+
+            // 2. Fade out canvas
+            scratchContainer.style.transition = 'opacity 1s';
+            scratchContainer.style.opacity = 0;
+            
+            // 3. Show content
+            setTimeout(() => {
+                scratchContainer.style.display = 'none';
+                mainContent.style.opacity = 1;
+                document.body.style.overflow = 'auto'; // Unlock scroll
+                
+                // 4. Confetti
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#800020', '#d4af37', '#ffffff']
+                });
+            }, 800);
+        }
+
+        // Trigger reveal manually when user lifts finger after some scratching
+        let scratchCount = 0;
+        function countScratch() {
+            scratchCount++;
+            if(scratchCount > 50) revealAll(); // Sensitivity
+        }
+
+        // --- EVENTS ---
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+
+        ['mousedown', 'touchstart'].forEach(evt => 
+            canvas.addEventListener(evt, (e) => { isDrawing = true; scratch(e); })
+        );
+        ['mousemove', 'touchmove'].forEach(evt => 
+            canvas.addEventListener(evt, (e) => { 
+                if(isDrawing) { scratch(e); countScratch(); }
+            })
+        );
+        ['mouseup', 'touchend'].forEach(evt => isDrawing = false);
+
+
+        // --- SCROLL ANIMATIONS ---
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.scroll-anim').forEach(el => observer.observe(el));
+
+    </script>
+</body>
+</html>
